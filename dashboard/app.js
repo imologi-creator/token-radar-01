@@ -229,8 +229,12 @@
       path += (t === 0 ? 'M' : 'L') + X(Math.log(tvl)).toFixed(1) + ' ' + Y(Math.log(f)).toFixed(1);
     }
     var sx = X(Math.log(r.tvl_usd)), sy = Y(Math.log(r.fitted_value_usd));
-    function tick(v, isX) {
-      return isX ? '$' + (v >= 1e9 ? (v / 1e9) + 'B' : (v / 1e6) + 'M') : '$' + (v >= 1e9 ? (v / 1e9) + 'B' : v >= 1e6 ? (v / 1e6) + 'M' : (v / 1e3) + 'K');
+    function sig3(x) { return String(parseFloat(x.toPrecision(3))); }
+    function tick(v) {
+      if (v >= 1e9) return '$' + sig3(v / 1e9) + 'B';
+      if (v >= 1e6) return '$' + sig3(v / 1e6) + 'M';
+      if (v >= 1e3) return '$' + sig3(v / 1e3) + 'K';
+      return '$' + Math.round(v);
     }
     var xTicks = [0.25, 0.5, 0.75].map(function (f) {
       var v = Math.exp(x0 + (x1 - x0) * f);

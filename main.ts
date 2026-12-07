@@ -51,6 +51,17 @@ if (issue !== null) {
   process.exit(1);
 }
 
+// Determinism self-check: the gate runs this program twice and compares
+// the outputs byte for byte, so build the board a second time in memory
+// and refuse to ship if the two builds disagree. A flaky source (clock,
+// unseeded random, map order) fails here, in front of us, instead of
+// silently at the scorer.
+const again = buildRadar(snapshot);
+if (JSON.stringify(again.board) !== JSON.stringify(board) || JSON.stringify(again.radar) !== JSON.stringify(radar)) {
+  process.stderr.write('token radar: the board is not deterministic across two builds in one process\n');
+  process.exit(1);
+}
+
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, 'board.json'), `${JSON.stringify({ rows: board })}\n`);
 writeFileSync(join(out, 'data.js'), dataScript(radar));
@@ -92,5 +103,6 @@ process.stdout.write(
   `token radar: ${snapshot.protocols.length} protocols, ${snapshot.watchlist.length} on the watchlist, ${board.length} rows scored (${radar.early_size} early, ${radar.live_size} live set aside, ${radar.quarantined.length} quarantined)\n` +
     `token radar: top row ${top.slug} at $${top.implied_value_usd.toLocaleString('en-US')} implied (odds ${top.model.odds}, rank range ${top.model.rank_lo}-${top.model.rank_hi})\n` +
     `token radar: validation held-out A miss x${v.heldout_a.median_mult_miss} (R2 ${v.heldout_a.r2}), B miss x${v.heldout_b.median_mult_miss} (R2 ${v.heldout_b.r2}), walk-forward R2 ${v.walk_forward.r2}, odds AUC ${v.odds_auc} Brier ${v.odds_brier}\n` +
+    `token radar: determinism self-check passed, two in-process builds identical\n` +
     `token radar: wrote ${join(out, 'board.json')}, ${join(out, 'data.js')}, ${join(out, 'dashboard')}, ${join(out, 'screenshots')} (${shots.length} images) and ${join(out, 'dossier.json')}\n`,
 );
